@@ -1,0 +1,158 @@
+{
+  "name": "岁寒三友 · Winter Trio",
+  "short": "winter-trio",
+  "description": "写意水墨，宣纸玄墨双色，竹 · 梅 · 松三境（Komari 移植版）",
+  "version": "1.0.1",
+  "author": "凉心 (Komari Port by Rem-nm)",
+  "url": "https://github.com/Rem-nm/komari-theme-winter-trio",
+  "preview": "preview.png",
+  "configuration": {
+    "type": "managed",
+    "name": {
+      "zh-CN": "岁寒三友主题设置",
+      "en": "Winter Trio Settings"
+    },
+    "data": [
+      {
+        "type": "title",
+        "name": { "zh-CN": "基础外观", "en": "Appearance" }
+      },
+      {
+        "key": "notice",
+        "type": "string",
+        "name": { "zh-CN": "公告", "en": "Notice" },
+        "default": "",
+        "help": { "zh-CN": "显示在首页顶部，留空不显示", "en": "Displayed at the top of the homepage; leave blank to hide." }
+      },
+      {
+        "key": "show_summary",
+        "type": "switch",
+        "name": { "zh-CN": "显示总览", "en": "Show Summary" },
+        "default": true,
+        "help": { "zh-CN": "页首总览：在线数、实时网速、流量、月均支出、剩余价值、最近到期", "en": "Show cluster summary metrics in the header." }
+      },
+      {
+        "key": "show_regions",
+        "type": "switch",
+        "name": { "zh-CN": "显示地区标签", "en": "Show Region Chips" },
+        "default": true,
+        "help": { "zh-CN": "页首总览下方的国家/地区筛选签条，点击可按地区筛选节点", "en": "Show country/region filter chips below the summary." }
+      },
+      {
+        "key": "show_toolbar",
+        "type": "switch",
+        "name": { "zh-CN": "显示搜索与排序", "en": "Show Search & Sort" },
+        "default": true,
+        "help": { "zh-CN": "节点列表上方右侧的搜索框和排序方式", "en": "Show search box and sort controls above the node list." }
+      },
+      {
+        "key": "color_mode",
+        "type": "select",
+        "name": { "zh-CN": "默认配色", "en": "Default Color Mode" },
+        "default": "auto",
+        "options": "auto,light,dark",
+        "help": { "zh-CN": "auto（跟随系统）/ light（宣纸浅色）/ dark（玄墨深色），访客手动切换后以访客选择为准", "en": "auto / light / dark." }
+      },
+      {
+        "key": "footer",
+        "type": "string",
+        "name": { "zh-CN": "页脚文字", "en": "Footer Text" },
+        "default": "",
+        "help": { "zh-CN": "显示在页面底部，留空不显示", "en": "Displayed at the bottom of the page; leave blank to hide." }
+      },
+      {
+        "type": "title",
+        "name": { "zh-CN": "价格与货币", "en": "Pricing & Currency" }
+      },
+      {
+        "key": "show_price",
+        "type": "switch",
+        "name": { "zh-CN": "显示价格", "en": "Show Price" },
+        "default": true,
+        "help": { "zh-CN": "节点卡片和详情页上的价格、付款周期和剩余价值", "en": "Show price, billing cycle, and remaining value on cards and details." }
+      },
+      {
+        "key": "show_cost",
+        "type": "switch",
+        "name": { "zh-CN": "显示月均支出", "en": "Show Monthly Cost" },
+        "default": true,
+        "help": { "zh-CN": "总览里按月折算的支出合计和剩余价值合计", "en": "Show monthly cost and remaining value totals in the summary." }
+      },
+      {
+        "key": "primary_currency",
+        "type": "select",
+        "name": { "zh-CN": "主要货币", "en": "Primary Currency" },
+        "default": "CNY",
+        "options": "CNY,USD",
+        "help": { "zh-CN": "合计和剩余价值以该货币为主，另一种写在旁边", "en": "Primary display currency for totals (CNY or USD)." }
+      },
+      {
+        "key": "live_rates",
+        "type": "switch",
+        "name": { "zh-CN": "实时汇率", "en": "Live Exchange Rates" },
+        "default": true,
+        "help": { "zh-CN": "关闭后仅使用内置参考汇率，不向第三方请求汇率接口", "en": "Disable to use built-in fallback rates without third-party requests." }
+      },
+      {
+        "type": "title",
+        "name": { "zh-CN": "网络延迟探测", "en": "Ping & Latency" }
+      },
+      {
+        "key": "show_ping",
+        "type": "switch",
+        "name": { "zh-CN": "显示延迟条", "en": "Show Ping Strip" },
+        "default": true,
+        "help": { "zh-CN": "节点卡片底部和详情页显示各探测点的延迟与丢包率（需在 Komari 后台配置延迟监测任务）", "en": "Show latency strips and packet loss on cards and details." }
+      },
+      {
+        "key": "ping_probes",
+        "type": "string",
+        "name": { "zh-CN": "显示的探测点", "en": "Ping Probes" },
+        "default": "",
+        "help": { "zh-CN": "按名称填写，用逗号分隔，例如：电信,联通,移动。留空则自动选电信、联通、移动，没有时取前三个", "en": "Comma-separated probe names; leave blank to auto-select." }
+      },
+      {
+        "key": "ping_hours",
+        "type": "select",
+        "name": { "zh-CN": "色块时间范围（小时）", "en": "Ping Window (Hours)" },
+        "default": "1",
+        "options": "1,6,24",
+        "help": { "zh-CN": "卡片上色块条覆盖的时间范围：1 / 6 / 24 小时", "en": "Time window for card latency strips: 1, 6, or 24 hours." }
+      },
+      {
+        "type": "title",
+        "name": { "zh-CN": "水墨画景", "en": "Ink-Wash Scene" }
+      },
+      {
+        "key": "bamboo",
+        "type": "switch",
+        "name": { "zh-CN": "显示水墨画景", "en": "Show Ink Scene" },
+        "default": true,
+        "help": { "zh-CN": "页首的岁寒三友写意水墨画景（墨竹手卷 · 竹 / 疏影红梅 · 梅 / 苍松云海 · 松）", "en": "Enable the ink-wash header scenery." }
+      },
+      {
+        "key": "bamboo_density",
+        "type": "select",
+        "name": { "zh-CN": "竹影疏密", "en": "Bamboo Density" },
+        "default": "medium",
+        "options": "sparse,medium,lush",
+        "help": { "zh-CN": "控制页首墨竹的疏密层次：sparse（疏朗）/ medium（适中）/ lush（繁茂）", "en": "sparse / medium / lush." }
+      },
+      {
+        "key": "hero_style",
+        "type": "select",
+        "name": { "zh-CN": "默认页首形态", "en": "Default Hero Style" },
+        "default": "scroll",
+        "options": "scroll,map,pine",
+        "help": { "zh-CN": "scroll（墨竹手卷 · 竹）/ map（红梅舆图 · 梅）/ pine（苍松态势 · 松），访客也可在页头一键循环切换", "en": "scroll / map / pine." }
+      },
+      {
+        "key": "inscription",
+        "type": "string",
+        "name": { "zh-CN": "画卷题跋", "en": "Scroll Inscription" },
+        "default": "清风拂竹 · 万象皆明",
+        "help": { "zh-CN": "手卷题跋形态下显示在右侧留白处的竖排淡墨短句，可用「·」或空格分成两列，留空则纯留白", "en": "Vertical ink inscription displayed in scroll mode." }
+      }
+    ]
+  }
+}
