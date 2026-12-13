@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card"
 import type { Node } from "@/lib/api"
 import { convert, remaining, type Rates } from "@/lib/cost"
 import { bytes, cycle, FOREVER, money, pct as formatPct, percent, rate, sinceSeen, trafficBase, uptime } from "@/lib/format"
+import { StealBadge, useNodeSteal } from "@/lib/steal"
 import { cn } from "@/lib/utils"
 
 // One grid for the heading and every row, so the columns line up. Each
@@ -84,6 +85,7 @@ const Row = memo(function Row({ n, price, ping, rates, primary, onOpen }: {
 }) {
   const pick = (both: { cny: number; usd: number }) => (primary === "CNY" ? money(both.cny, "CNY") : money(both.usd, "USD"))
   const m = n.metrics
+  const steal = useNodeSteal(n.uuid)
   const used = monthUsage(n)
   const base = trafficBase(n)
   const days = daysLeft(n)
@@ -115,6 +117,7 @@ const Row = memo(function Row({ n, price, ping, rates, primary, onOpen }: {
         <div className="flex min-w-0 items-center gap-2">
           <Country node={n} />
           <span className="truncate text-sm font-medium" data-tip={n.name} data-tip-overflow="">{n.name}</span>
+          {steal && <StealBadge steal={steal} />}
         </div>
         <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
           {n.public_remark || [n.virt !== "none" && n.virt, n.arch, n.cpu_cores ? `${n.cpu_cores} 核` : ""].filter(Boolean).join(" · ") || "等待首次上报"}

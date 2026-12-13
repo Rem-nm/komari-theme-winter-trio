@@ -216,9 +216,9 @@ export function Swatch({ color, dash }: { color: string; dash?: string }) {
  * The row is also where `readout`, the hovered or touched minute's line
  * (`ReadoutLine`), is drawn, over the title, while the pointer is on the plot.
  */
-export function Panel({ title, keys, readout, children }: { title: string; keys?: Key[]; readout?: ReactNode; children: ReactNode }) {
+export function Panel({ title, keys, readout, className, children }: { title: string; keys?: Key[]; readout?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-[6px] border border-border/75 bg-background p-3.5 sm:p-4">
+    <div className={`min-w-0 rounded-[6px] border border-border/75 bg-background p-3.5 sm:p-4${className ? ` ${className}` : ""}`}>
       <div className="relative mb-2.5 flex h-5 items-center justify-between gap-3">
         <h4 className="font-serif-ink truncate text-xs leading-4 font-medium tracking-wider text-foreground/85">{title}</h4>
         {keys && (

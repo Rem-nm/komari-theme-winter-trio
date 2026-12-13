@@ -2,7 +2,7 @@
   "name": "岁寒三友 · Winter Trio",
   "short": "winter-trio",
   "description": "写意水墨，宣纸玄墨双色，竹 · 梅 · 松三境（Komari 移植版）",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "凉心 (Komari Port by Rem-nm)",
   "url": "https://github.com/Rem-nm/komari-theme-winter-trio",
   "preview": "preview.png",
@@ -118,6 +118,13 @@
         "default": "1",
         "options": "1,6,24",
         "help": { "zh-CN": "卡片上色块条覆盖的时间范围：1 / 6 / 24 小时", "en": "Time window for card latency strips: 1, 6, or 24 hours." }
+      },
+      {
+        "key": "show_steal",
+        "type": "switch",
+        "name": { "zh-CN": "显示 CPU 抢占 (ST)", "en": "Show CPU Steal (ST)" },
+        "default": true,
+        "help": { "zh-CN": "自动探测 komari-plugin-cpu-steal 插件；未安装或节点无数据时静默隐藏不占位", "en": "Auto-detects komari-plugin-cpu-steal; hidden automatically when absent." }
       },
       {
         "type": "title",

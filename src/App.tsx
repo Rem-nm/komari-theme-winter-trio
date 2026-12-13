@@ -21,6 +21,7 @@ import { applyPalette, transitionPalette } from "@/lib/palette"
 import { useRates } from "@/lib/rates"
 import { hush } from "@/lib/still"
 import { PingConfig, usePingRanks } from "@/components/CardPing"
+import { StealProvider } from "@/lib/steal"
 import { cn } from "@/lib/utils"
 
 const DEFAULT_ICON =
@@ -449,6 +450,7 @@ export default function App() {
 
   return (
     <PingConfig value={ping}>
+    <StealProvider enabled={settings.show_steal}>
     <div className="flex min-h-svh flex-col">
       <TipLayer />
       {/* For the keyboard: past the header, overview and hero panels, straight
@@ -613,6 +615,7 @@ export default function App() {
         </p>
       </footer>
     </div>
+    </StealProvider>
     </PingConfig>
   )
 }

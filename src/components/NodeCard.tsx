@@ -14,6 +14,7 @@ import { TRAFFIC_WARN } from "@/lib/filter"
 import type { Node } from "@/lib/api"
 import { convert, remaining, type Rates } from "@/lib/cost"
 import { bytes, cycle, daysUntil, FOREVER, money, osName, pair, percent, rate, sinceSeen, trafficBase, uptime } from "@/lib/format"
+import { StealBadge, useNodeSteal, type StealNodeSummary } from "@/lib/steal"
 import { cn } from "@/lib/utils"
 
 // Matched against the whole release name, since "Red Hat Enterprise Linux" and
@@ -237,7 +238,7 @@ const Price = memo(function Price({ price, currency, billing_cycle, days, rates,
  * plain values it shows, so the pushes that move only the figures below leave
  * it as it was.
  */
-const CardHead = memo(function CardHead({ node, name, os, virt, arch, days, status }: {
+const CardHead = memo(function CardHead({ node, name, os, virt, arch, days, status, steal }: {
   /** For the flag, which reads its country alone. */
   node: Node
   name: string
@@ -246,6 +247,7 @@ const CardHead = memo(function CardHead({ node, name, os, virt, arch, days, stat
   arch: string
   days: number | null
   status: ReturnType<typeof statusOf>
+  steal: StealNodeSummary | null
 }) {
   return (
     <div className="flex items-start justify-between gap-3">
@@ -254,12 +256,15 @@ const CardHead = memo(function CardHead({ node, name, os, virt, arch, days, stat
           <Country node={node} />
           <h3 className="truncate font-medium @max-[20rem]:text-[14px] @max-[20rem]:tracking-tight" data-tip={name} data-tip-overflow="">{name}</h3>
         </div>
-        <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          {os && <OsIcon os={os} />}
-          <span className="truncate">
-            {os ? [virt !== "none" && virt, arch].filter(Boolean).join(" · ") : "等待首次上报"}
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1 truncate">
+            {os && <OsIcon os={os} />}
+            <span className="truncate">
+              {os ? [virt !== "none" && virt, arch].filter(Boolean).join(" · ") : "等待首次上报"}
+            </span>
           </span>
-        </p>
+          {steal && <StealBadge steal={steal} />}
+        </div>
       </div>
       {/* State right, identity left, one line each. */}
       <div className="flex shrink-0 flex-col items-end gap-1">
@@ -270,7 +275,8 @@ const CardHead = memo(function CardHead({ node, name, os, virt, arch, days, stat
   )
 }, (a, b) =>
   a.node.country === b.node.country && a.name === b.name && a.os === b.os && a.virt === b.virt && a.arch === b.arch &&
-  a.days === b.days && a.status.word === b.status.word && a.status.label === b.status.label && a.status.full === b.status.full && a.status.tone === b.status.tone)
+  a.days === b.days && a.status.word === b.status.word && a.status.label === b.status.label && a.status.full === b.status.full && a.status.tone === b.status.tone &&
+  a.steal?.steal_pct === b.steal?.steal_pct && a.steal?.level === b.steal?.level && a.steal?.steal_of_active_pct === b.steal?.steal_of_active_pct && a.steal?.max_24h === b.steal?.max_24h)
 
 /**
  * One node, as a card. Memoised: the list hands it the node object the last
@@ -293,6 +299,7 @@ export const NodeCard = memo(function NodeCard({ node, price, remarks, rates, pr
 }) {
   const m = node.metrics
   const days = daysLeft(node)
+  const steal = useNodeSteal(node.uuid)
 
   return (
     <Card
@@ -331,6 +338,7 @@ export const NodeCard = memo(function NodeCard({ node, price, remarks, rates, pr
         arch={node.arch}
         days={days}
         status={statusOf(node)}
+        steal={steal}
       />
 
       {/* What the operator wants a visitor to know about this node, in their
@@ -436,6 +444,7 @@ export const NodeCard = memo(function NodeCard({ node, price, remarks, rates, pr
  */
 export function NodeHead({ node, onBack }: { node: Node; onBack: () => void }) {
   const m = node.online ? node.metrics : null
+  const steal = useNodeSteal(node.uuid)
   const memPct = m && node.mem_total > 0 ? percent(m.mem_used, node.mem_total) : null
   const diskPct = m && node.disk_total > 0 ? percent(m.disk_used, node.disk_total) : null
   const subtitle = [
@@ -474,6 +483,7 @@ export function NodeHead({ node, onBack }: { node: Node; onBack: () => void }) {
           <h1 className="font-serif-ink min-w-0 text-2xl leading-tight font-semibold tracking-tight break-words sm:text-[2rem]">{node.name}</h1>
         </div>
         <Status node={node} />
+        {steal && <StealBadge steal={steal} className="px-2 py-1 text-xs" />}
       </div>
 
       <p className="tnum mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-[13px]">

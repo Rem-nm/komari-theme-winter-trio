@@ -16,6 +16,7 @@ export type Config = {
   show_ping: boolean
   ping_probes: string
   ping_hours: "1" | "6" | "24"
+  show_steal: boolean
   bamboo: boolean
   bamboo_density: "sparse" | "medium" | "lush"
   hero_style: "scroll" | "map" | "pine"

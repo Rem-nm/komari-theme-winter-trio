@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { daysLeft, monthUsage } from "@/components/NodeCard"
 import { LatencyChart, type PingRow } from "@/components/detail/LatencyChart"
 import { ResourceCharts, ResourceSkeleton } from "@/components/detail/ResourceCharts"
+import { useStealHistory } from "@/components/detail/StealChart"
 import {
   CHART_MARGIN, isDense, PALETTE, pct, Placeholder, RING, Swatch, axisWidth, binaryAxis, useNarrow,
 } from "@/components/detail/chart"
@@ -253,6 +254,7 @@ export function NodeDetail({ node, historyDays, price, rates, primary, tab: cont
   // with the old rows on the new range's axis, which is a long frame spent on a
   // picture nobody sees.
   const shownHours = current?.hours ?? hours
+  const stealState = useStealHistory(node.uuid, shownHours, narrow)
   // Retained rather than folded into an empty result: a refused request and an
   // empty window are different answers, and the hub has reason to refuse this one
   // -- it caps how many history windows it builds concurrently. Rendered as an
@@ -1053,6 +1055,7 @@ export function NodeDetail({ node, historyDays, price, rates, primary, tab: cont
                 memTotal={node.mem_total}
                 swapTotal={node.swap_total}
                 diskTotal={node.disk_total}
+                steal={stealState}
               />
             )}
           </div>

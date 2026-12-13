@@ -4,6 +4,7 @@ import { ChartLeafSkeleton, UptimeLeafSkeleton } from "@/components/DetailSkelet
 import { axisBytes, bytes, clockFor, rate } from "@/lib/format"
 import { axisWidth, CHART_MARGIN, decimalAxis, isDense, keepTogether, Panel, pct, ReadoutLine, timeAxis, unitTick } from "./chart"
 import { Plot, type Row, type Series, type TimeAxis, type ValueAxis } from "./Plot"
+import { StealPanel, type StealChartState } from "./StealChart"
 
 // The range a bucket reached above its mean, drawn behind the line. Edged
 // because a one-minute burst on a day's axis is narrower than a pixel, where a
@@ -75,14 +76,14 @@ function useReadout(d: Draw, text: (r: Row) => string) {
 }
 
 // The resource panels' grid, so the placeholder can take its shape.
-export const RESOURCE_GRID = "grid gap-5 sm:gap-6 lg:grid-cols-2 lg:[&>*:last-child:nth-child(even)]:col-span-2"
+export const RESOURCE_GRID = "grid gap-5 sm:gap-6 lg:grid-cols-2"
 
 export function ResourceSkeleton() {
   return (
     <div className={RESOURCE_GRID} aria-busy>
       <UptimeLeafSkeleton className="lg:col-span-2" />
       {Array.from({ length: 5 }, (_, i) => (
-        <ChartLeafSkeleton key={i} titleW={i % 2 === 0 ? "w-28" : "w-24"} />
+        <ChartLeafSkeleton key={i} className={i === 4 ? "lg:col-span-2" : undefined} titleW={i % 2 === 0 ? "w-28" : "w-24"} />
       ))}
     </div>
   )
@@ -118,13 +119,17 @@ type Draw = {
   // The time axis and dash decision for a last panel spanning both columns,
   // laid out across that width; null where the panels are one column.
   wide: { time: TimeAxis; dense: boolean } | null
+  steal?: StealChartState
 }
 
 /** The time axis and dash decision a panel draws with: the full-width ones for a last panel that spans. */
 const across = (d: Draw, last: boolean) => (last && d.wide ? d.wide : d)
 
-/** Whether `d`'s last panel spans both columns: the grid widens a last panel in an even place (see `RESOURCE_GRID`). */
-const lastSpans = (d: Draw) => d.wide !== null && ((d.availability ? 1 : 0) + 4 + (d.has.counts ? 1 : 0)) % 2 === 0
+/** Whether the last chart panel spans both columns: true whenever the chart count is odd. */
+const lastSpans = (d: Draw) => {
+  const count = 4 + (d.has.counts ? 1 : 0) + (d.steal?.history ? 1 : 0)
+  return d.wide !== null && count % 2 === 1
+}
 
 /**
  * The window as one strip, left to right: green where the node was reporting
@@ -293,7 +298,8 @@ const NetworkPanel = memo(function NetworkPanel({ d }: { d: Draw }) {
  */
 const DiskPanel = memo(function DiskPanel({ d }: { d: Draw }) {
   const [readout, onActive] = useReadout(d, diskText)
-  const { time } = across(d, !d.has.counts && lastSpans(d))
+  const spans = !d.has.counts && !d.steal?.history && lastSpans(d)
+  const { time } = across(d, spans)
   const value = useMemo(() => {
     const disk = decimalAxis(d.diskTotal)
     return valueAxis(disk, unitTick(disk.domain[1]), d.narrow)
@@ -302,7 +308,7 @@ const DiskPanel = memo(function DiskPanel({ d }: { d: Draw }) {
     { kind: "area", key: "disk_used", stroke: "var(--color-chart-4)", fillOpacity: 0.15, solo: d.solo.has("disk_used") },
   ], [d.solo])
   return (
-    <Panel title={`硬盘 · ${bytes(d.diskTotal)}`} readout={readout}>
+    <Panel title={`硬盘 · ${bytes(d.diskTotal)}`} readout={readout} className={spans ? "lg:col-span-2" : undefined}>
       <Plot rows={d.rows} time={time} value={value} series={series} sync={syncOf(d.narrow)} onActive={onActive} label="硬盘用量" />
     </Panel>
   )
@@ -311,9 +317,9 @@ const DiskPanel = memo(function DiskPanel({ d }: { d: Draw }) {
 /** Open sockets and running processes, each bucket's average. Only a hub that keeps them in history has this panel. */
 const CountsPanel = memo(function CountsPanel({ d }: { d: Draw }) {
   const [readout, onActive] = useReadout(d, countText)
-  // Two columns wide where it is last in an even place, so its axis is laid
-  // out across that width rather than one column's.
-  const { time, dense } = across(d, lastSpans(d))
+  // Two columns wide only when it is the final panel in an odd-count grid.
+  const spans = !d.steal?.history && lastSpans(d)
+  const { time, dense } = across(d, spans)
   const udp = dense ? undefined : "5 3"
   const procs = dense ? undefined : "2 3"
   const value = useMemo(() => valueAxis(d.axes.counts, countTick, d.narrow), [d.axes.counts, d.narrow])
@@ -331,6 +337,7 @@ const CountsPanel = memo(function CountsPanel({ d }: { d: Draw }) {
         { label: "进程", color: "var(--color-ink)", dash: procs },
       ]}
       readout={readout}
+      className={spans ? "lg:col-span-2" : undefined}
     >
       <Plot rows={d.rows} time={time} value={value} series={series} sync={syncOf(d.narrow)} onActive={onActive} label="连接数与进程数" />
     </Panel>
@@ -348,22 +355,23 @@ const CountsPanel = memo(function CountsPanel({ d }: { d: Draw }) {
  * `solo` the series with a point no line reaches.
  */
 export const ResourceCharts = memo(function ResourceCharts({
-  rows, window, plot, widePlot, narrow, solo, axes, peak, has, availability, hours, memTotal, swapTotal, diskTotal,
+  rows, window, plot, widePlot, narrow, solo, axes, peak, has, availability, hours, memTotal, swapTotal, diskTotal, steal,
 }: Omit<Draw, "time" | "dense" | "wide"> & {
   window: [number, number]
   widePlot: number | null
 }) {
   const draw = useMemo(
     (): Draw => ({
-      rows, plot, narrow, solo, axes, peak, has, availability, hours, memTotal, swapTotal, diskTotal,
+      rows, plot, narrow, solo, axes, peak, has, availability, hours, memTotal, swapTotal, diskTotal, steal,
       time: timeAxis(window[0], window[1], hours, plot),
       dense: isDense(rows, window, plot),
       wide: widePlot === null
         ? null
         : { time: timeAxis(window[0], window[1], hours, widePlot), dense: isDense(rows, window, widePlot) },
     }),
-    [rows, window, plot, widePlot, narrow, solo, axes, peak, has, availability, hours, memTotal, swapTotal, diskTotal],
+    [rows, window, plot, widePlot, narrow, solo, axes, peak, has, availability, hours, memTotal, swapTotal, diskTotal, steal],
   )
+  const stealSpans = lastSpans(draw)
 
   return (
     <div className={RESOURCE_GRID}>
@@ -373,6 +381,16 @@ export const ResourceCharts = memo(function ResourceCharts({
       <NetworkPanel d={draw} />
       <DiskPanel d={draw} />
       {draw.has.counts && <CountsPanel d={draw} />}
+      {steal?.history && (
+        <StealPanel
+          data={steal.history}
+          live={steal.live}
+          hours={draw.hours}
+          plot={stealSpans && widePlot !== null ? widePlot : plot}
+          narrow={narrow}
+          spanFull={stealSpans}
+        />
+      )}
     </div>
   )
 })
