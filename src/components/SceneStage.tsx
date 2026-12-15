@@ -23,9 +23,13 @@ export function SceneStage({ hostRef, shown, kind, density }: {
   const [rendered, setRendered] = useState<StageKey>(target)
   const stillHostRef = useRef<HTMLDivElement>(null)
   const fadeEnter = useRef(false)
+  const cancelFade = useRef<(() => void) | null>(null)
+
+  useLayoutEffect(() => () => cancelFade.current?.(), [])
 
   useLayoutEffect(() => {
     if (target === rendered) return
+    cancelFade.current?.()
     const host = hostRef.current
     const stillHost = stillHostRef.current
     if (host && stillHost) {
@@ -39,14 +43,16 @@ export function SceneStage({ hostRef, shown, kind, density }: {
         still.className = "scene-still-bamboo"
         stillHost.append(still)
         const anim = still.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: "forwards" })
-        let cleaned = false
         const cleanup = () => {
-          if (cleaned) return
-          cleaned = true
+          if (cancelFade.current !== cleanup) return
+          cancelFade.current = null
+          clearTimeout(timer)
+          anim.cancel()
           still.remove()
         }
+        cancelFade.current = cleanup
+        const timer = setTimeout(cleanup, FADE + 100)
         anim.finished.then(cleanup, cleanup)
-        setTimeout(cleanup, FADE + 100)
       }
     }
     fadeEnter.current = target !== "off"

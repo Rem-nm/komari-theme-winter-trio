@@ -403,6 +403,7 @@ export function useNodes() {
       unsaved = null
     }
 
+    let epoch = 0
     const emit = () => {
       if (!basics) return
       const merged = mergeKomariNodes(basics, onlineUuids, liveMap)
@@ -410,14 +411,15 @@ export function useNodes() {
       previous = new Map(safe.map((n) => [n.id, n]))
       sample(safe, Date.now())
       record(safe)
+      const started = epoch
       whenStill("nodes", () => {
+        if (started !== epoch) return
         setNodes(safe)
         setError(null)
         setClosed(false)
       })
     }
 
-    let epoch = 0
     const fetchBasics = async () => {
       const started = epoch
       try {
@@ -433,50 +435,90 @@ export function useNodes() {
           setError(err.message)
           return
         }
-        if (!(err instanceof ApiError && err.status === 0 && socket?.readyState === WebSocket.OPEN)) {
+        if (!(err instanceof ApiError && err.status === 0 && socket && socket.readyState === WebSocket.OPEN)) {
           setError(err.message)
         }
       }
     }
 
+    let pollSequence = 0
+    let lastApplied = 0
+    const stopPolling = () => {
+      if (poll !== null) clearInterval(poll)
+      poll = null
+      lastApplied = pollSequence // Invalidate all in-flight requests, even if polling restarts.
+    }
+
     const fetchLiveFallback = async () => {
-      const started = epoch
+      const sequence = ++pollSequence
       try {
         const result = await komariRpc<Record<string, KomariLiveRecord & { client?: string }>>("common:getNodesLatestStatus")
-        if (started !== epoch || !result || typeof result !== "object") return
+        if (sequence <= lastApplied || !result || typeof result !== "object") return
         const nextOnline = new Set<string>()
         const nextLive: Record<string, KomariLiveRecord> = {}
         for (const [uuid, rec] of Object.entries(result)) {
           if (rec?.online) nextOnline.add(uuid)
           nextLive[uuid] = rec
         }
+        lastApplied = sequence
         onlineUuids = nextOnline
         liveMap = nextLive
         emit()
       } catch (e) {
-        if (started !== epoch) return
-        if (e instanceof ApiError && e.status === 401) setClosed(true)
+        if (sequence <= lastApplied) return
+        if (e instanceof ApiError && e.status === 401) {
+          lastApplied = sequence
+          setClosed(true)
+        }
       }
     }
 
     const wsUrl = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/clients`
+
+    const disconnect = () => {
+      if (socket) {
+        socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null
+        if (socket.readyState !== WebSocket.CLOSED) socket.close()
+        socket = null
+      }
+      if (wsTick !== null) clearInterval(wsTick)
+      if (silent !== null) clearTimeout(silent)
+      wsTick = silent = null
+    }
+
+    const fallback = () => {
+      if (poll === null) {
+        poll = setInterval(fetchLiveFallback, 3000)
+        void fetchLiveFallback()
+      }
+      retry ??= setTimeout(() => {
+        retry = null
+        connect()
+      }, 5000)
+    }
 
     const connect = () => {
       let opened: WebSocket
       try {
         opened = new WebSocket(wsUrl)
       } catch {
-        poll ??= setInterval(fetchLiveFallback, 3000)
-        void fetchLiveFallback()
+        fallback()
         return
       }
       socket = opened
 
       const watch = () => {
-        if (silent) clearTimeout(silent)
+        if (silent !== null) clearTimeout(silent)
         silent = setTimeout(() => {
           setError("实时数据中断，正在重新连接")
-          resume()
+          // Ensure HTTP fallback polling is active even on initial/post-recovery silence.
+          if (poll === null) {
+            poll = setInterval(fetchLiveFallback, 3000)
+            void fetchLiveFallback()
+          }
+          // Rebuild only the socket. HTTP polling stays live until a snapshot arrives.
+          disconnect()
+          connect()
         }, 12_000)
       }
       watch()
@@ -493,7 +535,7 @@ export function useNodes() {
 
       opened.onopen = () => {
         requestSnapshot()
-        if (wsTick) clearInterval(wsTick)
+        if (wsTick !== null) clearInterval(wsTick)
         wsTick = setInterval(requestSnapshot, 2000)
       }
 
@@ -505,16 +547,14 @@ export function useNodes() {
             data?: { online?: string[]; data?: Record<string, KomariLiveRecord> }
           }
           const payload = parsed?.data
-          if (payload && typeof payload === "object") {
-            watch()
-            onlineUuids = new Set(Array.isArray(payload.online) ? payload.online : [])
-            liveMap = payload.data && typeof payload.data === "object" ? payload.data : {}
-            emit()
-            if (poll) {
-              clearInterval(poll)
-              poll = null
-            }
-          }
+          if (parsed?.status === "error" || !Array.isArray(payload?.online)) return
+          if (!payload.online.every((uuid) => typeof uuid === "string")) return
+          if (!payload.data || typeof payload.data !== "object" || Array.isArray(payload.data)) return
+          watch()
+          onlineUuids = new Set(payload.online)
+          liveMap = payload.data
+          emit()
+          stopPolling()
         } catch (e) {
           console.warn("komari ws frame dropped:", e)
         }
@@ -522,31 +562,19 @@ export function useNodes() {
 
       opened.onerror = () => opened.close()
       opened.onclose = () => {
-        if (silent) clearTimeout(silent)
-        if (wsTick) {
-          clearInterval(wsTick)
-          wsTick = null
-        }
-        poll ??= setInterval(fetchLiveFallback, 3000)
-        void fetchLiveFallback()
-        retry = setTimeout(connect, 5000)
+        disconnect()
+        fallback()
       }
     }
 
     const pause = () => {
       save()
       epoch++
-      if (socket) {
-        socket.onclose = null
-        socket.close()
-        socket = null
-      }
-      if (wsTick) clearInterval(wsTick)
-      if (poll) clearInterval(poll)
-      if (metaTick) clearInterval(metaTick)
-      if (retry) clearTimeout(retry)
-      if (silent) clearTimeout(silent)
-      wsTick = poll = metaTick = retry = silent = null
+      disconnect()
+      stopPolling()
+      if (metaTick !== null) clearInterval(metaTick)
+      if (retry !== null) clearTimeout(retry)
+      metaTick = retry = null
     }
 
     const resume = () => {
@@ -556,14 +584,19 @@ export function useNodes() {
       connect()
     }
 
-    const visibility = () => (document.hidden ? pause() : resume())
+    const visibility = () => {
+      if (document.hidden) pause()
+      else if (metaTick === null) resume()
+    }
     document.addEventListener("visibilitychange", visibility)
-    addEventListener("pagehide", save)
-    resume()
+    addEventListener("pagehide", pause)
+    addEventListener("pageshow", visibility)
+    visibility()
 
     return () => {
       document.removeEventListener("visibilitychange", visibility)
-      removeEventListener("pagehide", save)
+      removeEventListener("pagehide", pause)
+      removeEventListener("pageshow", visibility)
       pause()
     }
   }, [])

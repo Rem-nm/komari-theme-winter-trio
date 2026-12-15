@@ -2,6 +2,8 @@
 // in Komari's "Settings -> Theme Management" panel:
 //   komari-theme.json
 //   preview.png
+//   LICENSE
+//   THIRD_PARTY_NOTICES.md
 //   dist/...
 //
 // Uses a pure Node.js ZIP writer with POSIX forward slashes (`/`) so Go's
@@ -47,7 +49,12 @@ try {
   fail("没有 dist/index.html，先运行 npm run build")
 }
 walk("dist")
-files.push("komari-theme.json", "preview.png")
+for (const name of ["komari-theme.json", "preview.png", "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
+  if (!statSync(join(root, name), { throwIfNoEntry: false })?.isFile()) {
+    fail(`缺少发行文件或不是普通文件：${name}`)
+  }
+  files.push(name)
+}
 
 // Standard IEEE 802.3 CRC-32
 const crcTable = new Uint32Array(256)
@@ -133,7 +140,7 @@ const outName = `komari-theme-${theme.short}.zip`
 writeFileSync(join(root, outName), zipBuf)
 
 const sha256 = createHash("sha256").update(zipBuf).digest("hex")
-writeFileSync(join(root, `${outName}.sha256`), `${sha256}\n`)
+writeFileSync(join(root, `${outName}.sha256`), `${sha256}  ${outName}\n`)
 
 console.log(`${outName}  ${theme.name} ${theme.version}`)
 console.log(`  ${files.length} 个文件，解压后 ${(unpacked / MiB).toFixed(2)} MiB，压缩后 ${(zipBuf.length / MiB).toFixed(2)} MiB`)
